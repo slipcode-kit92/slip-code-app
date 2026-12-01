@@ -1,0 +1,29 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كود القسيمة</title><style>
+body{font-family:system-ui,Arial;margin:0;background:#0f172a;color:#e2e8f0}main{max-width:760px;margin:auto;padding:16px}
+.card{background:#1e293b;border-radius:12px;padding:14px;margin:12px 0}button{background:#22c55e;border:0;border-radius:8px;padding:12px 18px;font-size:17px;color:#052e16;font-weight:700}
+input,select{background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:6px;margin:2px;max-width:100%}
+.code{font-size:38px;letter-spacing:4px;text-align:center;font-weight:800;color:#facc15}td{padding:3px}.small{color:#94a3b8;font-size:13px}
+</style></head><body><main>
+<h2>اعرف كود القسيمة</h2>
+<div class="card"><input type="file" id="f" accept="image/*"> <button onclick="rd()">اعرف كود القسيمة</button>
+<div class="small">ارفع صورة الورقة، راجع الأسماء، وبعدين اضغط "اعمل الكود". مفيش حساب ومفيش رهان بيتحط.</div><div id="st"></div></div>
+<div class="card" id="rv" style="display:none"><table id="tb"></table><button onclick="mk()">اعمل الكود</button></div>
+<div class="card" id="rs" style="display:none"></div>
+<div class="card"><h3>الماتشات القادمة</h3><input id="q" placeholder="ابحث بفريق أو دوري (بالإنجليزي)"> <button onclick="ml()" style="padding:6px 12px">بحث</button>
+<div class="small">اللي 1xBet منزله فعلاً (عادةً كام أسبوع بس). بيتحدث تلقائيًا.</div><div id="ml"></div></div>
+</main><script>
+let rows=[];const MK=["?","1","X","2","1X","12","X2","over","under","btts_yes","btts_no"];
+async function rd(){const f=document.getElementById('f').files[0];if(!f)return;st('بقرأ الصورة...');
+const fd=new FormData();fd.append('file',f);const r=await fetch('/api/read',{method:'POST',body:fd});if(!r.ok){st('فشل قراءة الصورة');return}
+rows=(await r.json()).rows;st('لقيت '+rows.length+' ماتش. راجعهم:');draw()}
+function st(t){document.getElementById('st').textContent=t}
+function draw(){document.getElementById('rv').style.display='block';
+document.getElementById('tb').innerHTML=rows.map((r,i)=>`<tr><td><input value="${r.home}" onchange="rows[${i}].home=this.value"></td><td><input value="${r.away}" onchange="rows[${i}].away=this.value"></td><td><select onchange="rows[${i}].market=this.value">${MK.map(m=>`<option ${m==r.market?'selected':''}>${m}</option>`)}</select></td><td><input size=4 value="${r.line??''}" onchange="rows[${i}].line=this.value===''?null:parseFloat(this.value)"></td><td><button style="padding:2px 8px;background:#ef4444" onclick="rows.splice(${i},1);draw()">x</button></td></tr>`).join('')}
+async function mk(){st('بعمل الكود...');const r=await fetch('/api/code',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(rows)});const d=await r.json();
+const el=document.getElementById('rs');el.style.display='block';if(d.error){el.textContent='خطأ: '+d.error;return}
+el.innerHTML=(d.code?`<div class="code">${d.code}</div>`:'<b>مفيش كود</b>')+'<p>اتحط في الكود:</p>'+d.loaded.map(l=>`<div>✔ ${l[0]} - ${l[1]} | ${l[2]} | ${l[3]}</div>`).join('')+'<p>ملاحظات:</p>'+d.log.filter(l=>l.join(' ').match(/NOT|NOTE|reversed|OFFERED|error/)).map(l=>`<div>⚠ ${l.join(' ')}</div>`).join('');st('')}
+async function ml(){const q=document.getElementById('q').value;const d=await(await fetch('/api/matches?q='+encodeURIComponent(q))).json();
+document.getElementById('ml').innerHTML=`<p>${d.count} ماتش (${d.note})</p>`+(d.removed.length?'<p>اتشالوا من القايمة (ممكن اتأجلوا/اتلغوا): '+d.removed.map(m=>m.home+' - '+m.away).join('، ')+'</p>':'')+'<table>'+d.matches.map(m=>`<tr><td>${m.when}</td><td>${m.home} - ${m.away}</td><td class=small>${m.league}</td></tr>`).join('')+'</table>'}
+ml();
+</script></body></html>
